@@ -345,7 +345,6 @@ ifo_url <- function(type) {
     html_elements("a")
   urls <- html_attr(links, "href")
   labels <- paste(urls, html_attr(links, "title"), html_text2(links))
-  labels <- gsub("[[:space:] ]+", " ", labels)
 
   if (length(urls) == 0L) {
     msg <- sprintf(
