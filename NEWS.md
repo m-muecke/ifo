@@ -1,5 +1,7 @@
 # ifo (development version)
 
+* `ifo_business()` and `ifo_expectation("export")` work again after ifo moved the business climate, export expectations, Eastern Germany, and Saxony workbooks to generic download links. The workbooks are now found by their link text.
+
 # ifo 0.3.2
 
 * `ifo_climate("import")` and `ifo_climate("export")` work again after ifo moved both workbooks to generic download links. The workbooks are now found by their link text.
