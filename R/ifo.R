@@ -329,14 +329,19 @@ ifo_url <- function(type) {
     vintage_construction = "vintage/Construction-",
     type
   )
-  links <- read_html("https://www.ifo.de/en/ifo-time-series") |>
+  page <- "https://www.ifo.de/en/ifo-time-series"
+  links <- read_html(page) |>
     html_elements(".paragraph--linkliste") |>
     html_elements("a")
   urls <- html_attr(links, "href")
   labels <- paste(urls, html_attr(links, "title"), html_text2(links))
 
   if (length(urls) == 0L) {
-    stop("Found no timeseries urls.", call. = FALSE)
+    msg <- sprintf(
+      "Found no time series links on %s. ifo.de may have changed the page or be blocking automated requests.", # nolint
+      page
+    )
+    stop(msg, call. = FALSE)
   }
   url <- urls[grepl(pattern, labels, fixed = TRUE)]
   if (length(url) == 0L) {

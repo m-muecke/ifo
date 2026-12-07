@@ -28,6 +28,12 @@ test_that("ifo_url() returns expected result", {
   lapply(types, \(type) expect_length(ifo_url(type), 1L))
 })
 
+test_that("ifo_url() errors if the page has no time series links", {
+  html <- "<html><head><title>Client Challenge</title></head><body></body></html>"
+  local_mocked_bindings(read_html = \(x) rvest::read_html(charToRaw(html)))
+  expect_snapshot(ifo_url("germany"), error = TRUE)
+})
+
 test_that("ifo_url() finds the employment workbook by its title", {
   for (file in c("empl-e-202609.xlsx", "ifo-beschbaro-e-202608.xlsx")) {
     href <- paste0("/sites/default/files/secure/timeseries/", file)
