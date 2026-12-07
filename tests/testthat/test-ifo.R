@@ -116,14 +116,25 @@ test_that("ifo_url() finds the vintage workbooks", {
 test_that("ifo_file() downloads the workbook for a type", {
   local_mocked_bindings(ifo_url = \(type) paste0("https://example.org/", type, ".xlsx"))
   local_mocked_bindings(
-    curl_download = \(url, destfile, ...) writeLines(url, destfile),
+    curl_download = \(url, destfile, ...) writeBin(charToRaw(paste0("PK\003\004", url)), destfile),
     .package = "curl"
   )
 
   path <- ifo_file("export")
   on.exit(unlink(path))
   expect_match(path, "\\.xlsx$")
-  expect_identical(readLines(path), "https://example.org/export.xlsx")
+  expect_identical(rawToChar(readBin(path, "raw", 100L)[-(1:4)]), "https://example.org/export.xlsx")
+})
+
+test_that("ifo_file() errors if the download is not a workbook", {
+  local_mocked_bindings(
+    ifo_url = \(type) "https://www.ifo.de/en/download/ifo-export-expectations-november-2026"
+  )
+  local_mocked_bindings(
+    curl_download = \(url, destfile, ...) writeLines("<title>Client Challenge</title>", destfile),
+    .package = "curl"
+  )
+  expect_snapshot(ifo_file("export"), error = TRUE)
 })
 
 test_that("ifo_expectation() drops rows without observations", {

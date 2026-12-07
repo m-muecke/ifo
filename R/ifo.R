@@ -285,8 +285,18 @@ ifo_download <- function(type, ..., quarterly = FALSE) {
 }
 
 ifo_file <- function(type) {
+  url <- ifo_url(type)
   path <- tempfile(fileext = ".xlsx")
-  curl::curl_download(ifo_url(type), path)
+  curl::curl_download(url, path)
+  # xlsx files are zip archives, which start with this signature
+  if (!identical(readBin(path, "raw", 4L), as.raw(c(0x50, 0x4b, 0x03, 0x04)))) {
+    unlink(path)
+    msg <- sprintf(
+      "ifo.de returned a web page instead of a workbook for %s. ifo.de may be blocking automated requests.", # nolint
+      url
+    )
+    stop(msg, call. = FALSE)
+  }
   path
 }
 
