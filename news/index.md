@@ -1,6 +1,6 @@
 # Changelog
 
-## ifo (development version)
+## ifo 0.3.3
 
 - [`ifo_business()`](https://m-muecke.github.io/ifo/reference/ifo_business.md)
   and `ifo_expectation("export")` work again after ifo moved the
