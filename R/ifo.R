@@ -292,7 +292,7 @@ ifo_file <- function(type) {
   if (!identical(readBin(path, "raw", 4L), as.raw(c(0x50, 0x4b, 0x03, 0x04)))) {
     unlink(path)
     msg <- sprintf(
-      "ifo.de returned a web page instead of a workbook for %s. ifo.de may be blocking automated requests.", # nolint
+      "ifo.de did not return an xlsx workbook for %s. ifo.de may be blocking automated requests.", # nolint
       url
     )
     stop(msg, call. = FALSE)

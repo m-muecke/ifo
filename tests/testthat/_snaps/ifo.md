@@ -12,5 +12,5 @@
       ifo_file("export")
     Condition
       Error:
-      ! ifo.de returned a web page instead of a workbook for https://www.ifo.de/en/download/ifo-export-expectations-november-2026. ifo.de may be blocking automated requests.
+      ! ifo.de did not return an xlsx workbook for https://www.ifo.de/en/download/ifo-export-expectations-november-2026. ifo.de may be blocking automated requests.
 
