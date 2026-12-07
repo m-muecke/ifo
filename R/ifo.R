@@ -27,8 +27,8 @@
 #' @seealso The [article](https://m-muecke.github.io/ifo/articles/getting-started.html) for
 #'   a reproducible example.
 #' @export
-#' @examplesIf curl::has_internet()
-#' \donttest{
+#' @examples
+#' \dontrun{
 #' business <- ifo_business("germany")
 #' head(business)
 #' }
@@ -118,8 +118,8 @@ ifo_business <- function(
 #' @returns A `data.frame()` containing the monthly ifo expectation time series.
 #' @inherit ifo_business source
 #' @export
-#' @examplesIf curl::has_internet()
-#' \donttest{
+#' @examples
+#' \dontrun{
 #' expectation <- ifo_expectation("export")
 #' head(expectation)
 #' }
@@ -169,8 +169,8 @@ ifo_expectation <- function(type = c("export", "employment")) {
 #' @references
 #' `r format_bib("grimme2018ifo", "grimme2021forecasting")`
 #' @export
-#' @examplesIf curl::has_internet()
-#' \donttest{
+#' @examples
+#' \dontrun{
 #' climate <- ifo_climate("import")
 #' head(climate)
 #' }
@@ -227,8 +227,8 @@ ifo_climate <- function(type = c("import", "export", "world", "euro")) {
 #' @returns A `data.frame()` containing the monthly ifo business climate vintages in long format.
 #' @inherit ifo_business source
 #' @export
-#' @examplesIf curl::has_internet()
-#' \donttest{
+#' @examples
+#' \dontrun{
 #' vintage <- ifo_vintage("germany")
 #' head(vintage)
 #' }

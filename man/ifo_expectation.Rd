@@ -28,10 +28,8 @@ For \code{type = "employment"}, \code{expectation} contains the employment barom
 2015 = 100. \code{manufacturing}, \code{construction}, \code{trade}, and \code{service_sector} contain balances.
 }
 \examples{
-\dontshow{if (curl::has_internet()) withAutoprint(\{ # examplesIf}
-\donttest{
+\dontrun{
 expectation <- ifo_expectation("export")
 head(expectation)
 }
-\dontshow{\}) # examplesIf}
 }

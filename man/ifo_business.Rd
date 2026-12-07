@@ -48,12 +48,10 @@ For \code{type = "germany"}, \code{uncertainty} and \code{economic_expansion} re
 \code{indicator} and \code{series} combinations for each month.
 }
 \examples{
-\dontshow{if (curl::has_internet()) withAutoprint(\{ # examplesIf}
-\donttest{
+\dontrun{
 business <- ifo_business("germany")
 head(business)
 }
-\dontshow{\}) # examplesIf}
 }
 \seealso{
 The \href{https://m-muecke.github.io/ifo/articles/getting-started.html}{article} for

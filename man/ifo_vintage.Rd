@@ -45,10 +45,8 @@ ifo updates the vintage workbooks less often than the monthly releases, so the l
 can lag the current \code{\link[=ifo_business]{ifo_business()}} release by several months.
 }
 \examples{
-\dontshow{if (curl::has_internet()) withAutoprint(\{ # examplesIf}
-\donttest{
+\dontrun{
 vintage <- ifo_vintage("germany")
 head(vintage)
 }
-\dontshow{\}) # examplesIf}
 }

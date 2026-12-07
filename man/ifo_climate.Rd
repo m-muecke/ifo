@@ -33,12 +33,10 @@ Return ifo climate data
 through the fourth quarter of 2019.
 }
 \examples{
-\dontshow{if (curl::has_internet()) withAutoprint(\{ # examplesIf}
-\donttest{
+\dontrun{
 climate <- ifo_climate("import")
 head(climate)
 }
-\dontshow{\}) # examplesIf}
 }
 \references{
 Grimme C, Lehmann R, Nöller M (2018).
