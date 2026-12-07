@@ -85,6 +85,18 @@ test_that("ifo_url() finds the business and expectation workbooks by their link 
   expect_identical(ifo_url("sectors"), "https://www.ifo.de/en/download/germany")
 })
 
+test_that("ifo_url() ignores non-breaking and repeated spaces in link titles", {
+  html <- paste0(
+    '<div class="paragraph--linkliste">',
+    '<a href="https://www.ifo.de/en/download/germany" ',
+    'title="ifo  Business\nClimate&nbsp;(November 2026)"></a>',
+    "</div>"
+  )
+  local_mocked_bindings(read_html = \(x) rvest::read_html(charToRaw(html)))
+
+  expect_identical(ifo_url("germany"), "https://www.ifo.de/en/download/germany")
+})
+
 test_that("ifo_url() finds the vintage workbooks", {
   files <- c(
     germany = "Germany",
