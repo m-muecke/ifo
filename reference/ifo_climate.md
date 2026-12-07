@@ -54,15 +54,8 @@ imports with information from abroad.” *Economic Modelling*, **98**,
 ## Examples
 
 ``` r
-# \donttest{
+if (FALSE) { # \dontrun{
 climate <- ifo_climate("import")
 head(climate)
-#>    yearmonth     climate
-#> 1 1995-01-01  0.36088464
-#> 2 1995-02-01  0.54830728
-#> 3 1995-03-01  0.16402216
-#> 4 1995-04-01  0.31201046
-#> 5 1995-05-01  0.39891761
-#> 6 1995-06-01 -0.01159922
-# }
+} # }
 ```

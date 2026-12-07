@@ -71,15 +71,8 @@ for a reproducible example.
 ## Examples
 
 ``` r
-# \donttest{
+if (FALSE) { # \dontrun{
 business <- ifo_business("germany")
 head(business)
-#>    yearmonth uncertainty economic_expansion   indicator  series value
-#> 1 2005-01-01          NA               83.1     climate   index  92.2
-#> 2 2005-01-01          NA               83.1   situation   index  87.5
-#> 3 2005-01-01          NA               83.1 expectation   index  97.2
-#> 4 2005-01-01          NA               83.1     climate balance   1.5
-#> 5 2005-01-01          NA               83.1   situation balance  -0.7
-#> 6 2005-01-01          NA               83.1 expectation balance   3.8
-# }
+} # }
 ```
