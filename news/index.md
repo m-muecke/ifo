@@ -2,6 +2,8 @@
 
 ## ifo 0.3.3
 
+CRAN release: 2026-12-07
+
 - [`ifo_business()`](https://m-muecke.github.io/ifo/reference/ifo_business.md)
   and `ifo_expectation("export")` work again after ifo moved the
   business climate, export expectations, Eastern Germany, and Saxony

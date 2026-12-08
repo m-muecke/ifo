@@ -8,7 +8,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/m-muecke/ifo/blob/main/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/m-muecke/ifo/blob/v0.3.3/DESCRIPTION)
 
 Mücke M (2026). *ifo: Client for the Ifo Institute Time Series*. R
 package version 0.3.3, <https://m-muecke.github.io/ifo/>.

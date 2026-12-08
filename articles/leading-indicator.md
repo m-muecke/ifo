@@ -92,7 +92,7 @@ activity <- survey[ip, on = "yearmonth", nomatch = 0L]
 
 The production series reaches back to 1991, but the ifo index for
 Germany as a whole starts in January 2005, so the overlapping sample
-runs from January 2005 to September 2026 (261 months).
+runs from January 2005 to October 2026 (262 months).
 
 ### Criterion 1: co-movement
 
@@ -130,7 +130,7 @@ and the contemporaneous correlation is moderate rather than tight:
 ``` r
 
 cor(activity$climate, activity$ip_growth)
-#> [1] 0.6183764
+#> [1] 0.6186313
 ```
 
 To examine the lead-lag structure, we use the cross-correlation
@@ -197,13 +197,13 @@ theory suggests:
 xc[, .SD[which.max(correlation)], by = component]
 #>      component   lag correlation
 #>         <char> <int>       <num>
-#> 1:   situation     2   0.5677259
-#> 2: expectation    -1   0.6107920
-#> 3:     climate     0   0.6183764
+#> 1:   situation     3   0.5680378
+#> 2: expectation    -1   0.6113266
+#> 3:     climate     0   0.6186313
 ```
 
 The peak correlation occurs at lag -1 for expectations, 0 for the
-climate index, and 2 for the situation assessment. Because negative lags
+climate index, and 3 for the situation assessment. Because negative lags
 indicate a lead over production, only expectations peak ahead of
 production, and the lead is short: the correlation is nearly flat
 between lag -1 and lag 0. A formal test can determine whether the lead
@@ -235,8 +235,8 @@ forward
 #> Model 1: ip_growth ~ Lags(ip_growth, 1:3) + Lags(climate, 1:3)
 #> Model 2: ip_growth ~ Lags(ip_growth, 1:3)
 #>   Res.Df Df      F   Pr(>F)    
-#> 1    251                       
-#> 2    254 -3 7.3654 9.48e-05 ***
+#> 1    252                       
+#> 2    255 -3 7.3454 9.72e-05 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 reverse
@@ -245,12 +245,12 @@ reverse
 #> Model 1: climate ~ Lags(climate, 1:3) + Lags(ip_growth, 1:3)
 #> Model 2: climate ~ Lags(climate, 1:3)
 #>   Res.Df Df      F Pr(>F)
-#> 1    251                 
-#> 2    254 -3 0.3631 0.7797
+#> 1    252                 
+#> 2    255 -3 0.3604 0.7817
 ```
 
 The predictive relationship is one-directional. Lags of the ifo climate
-improve the production model (p = 0.000095), while lags of production do
+improve the production model (p = 0.000097), while lags of production do
 not improve the climate model (p = 0.78).
 
 Consistent with the cross-correlation, the forward-looking expectations
@@ -265,8 +265,8 @@ lmtest::grangertest(ip_growth ~ expectation, order = 3L, data = activity)
 #> Model 1: ip_growth ~ Lags(ip_growth, 1:3) + Lags(expectation, 1:3)
 #> Model 2: ip_growth ~ Lags(ip_growth, 1:3)
 #>   Res.Df Df      F    Pr(>F)    
-#> 1    251                        
-#> 2    254 -3 8.4516 2.267e-05 ***
+#> 1    252                        
+#> 2    255 -3 8.5343 2.029e-05 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -307,13 +307,13 @@ data.table(
 )
 #>          model    adj_r2 rmse_in_sample
 #>         <char>     <num>          <num>
-#> 1:       AR(3) 0.7481182       3.433900
-#> 2: AR(3) + ifo 0.7657310       3.292052
+#> 1:       AR(3) 0.7474892       3.432924
+#> 2: AR(3) + ifo 0.7650301       3.292006
 ```
 
-Adding the climate index raises adjusted R² from 0.748 to 0.766 and
+Adding the climate index raises adjusted R² from 0.747 to 0.765 and
 lowers in-sample RMSE from 3.43 to 3.29. The nested-model F test rejects
-the three climate coefficients being jointly zero (p = 0.000095). This
+the three climate coefficients being jointly zero (p = 0.000097). This
 is the same test used in the forward Granger comparison above:
 
 ``` r
@@ -324,8 +324,8 @@ anova(fit_ar, fit_ar_ifo)
 #> Model 1: ip_growth ~ g1 + g2 + g3
 #> Model 2: ip_growth ~ g1 + g2 + g3 + c1 + c2 + c3
 #>   Res.Df    RSS Df Sum of Sq      F   Pr(>F)    
-#> 1    254 3042.2                                 
-#> 2    251 2796.1  3    246.15 7.3654 9.48e-05 ***
+#> 1    255 3052.3                                 
+#> 2    252 2806.9  3    245.44 7.3454 9.72e-05 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
