@@ -5,11 +5,11 @@
 
 <!-- badges: start -->
 
-[![R-CMD-check](https://github.com/m-muecke/ifo/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/m-muecke/ifo/actions/workflows/R-CMD-check.yaml)
 [![CRAN
 status](https://www.r-pkg.org/badges/version/ifo)](https://CRAN.R-project.org/package=ifo)
 [![R-universe
 version](https://m-muecke.r-universe.dev/ifo/badges/version)](https://m-muecke.r-universe.dev/ifo)
+[![R-CMD-check](https://github.com/m-muecke/ifo/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/m-muecke/ifo/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
 ## Overview
