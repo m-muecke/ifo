@@ -246,34 +246,33 @@ The comparison is in-sample: it measures fit, not out-of-sample forecast accurac
 
 ```{r}
 #| label: forecast
+lags <- 1:3
+lag_names <- function(x) paste0(rep(x, each = length(lags)), "_lag_", lags)
+ar_terms <- lag_names("ip_growth")
+
 dt <- activity |>
-  _[, .(
-    yearmonth,
-    ip_growth,
-    g1 = shift(ip_growth, 1L),
-    g2 = shift(ip_growth, 2L),
-    g3 = shift(ip_growth, 3L),
-    c1 = shift(climate, 1L),
-    c2 = shift(climate, 2L),
-    c3 = shift(climate, 3L)
-  )] |>
+  _[,
+    c(.(yearmonth = yearmonth, ip_growth = ip_growth), shift(.SD, lags, give.names = TRUE)),
+    .SDcols = c("ip_growth", "climate")
+  ] |>
   na.omit()
 
-fit_ar <- lm(ip_growth ~ g1 + g2 + g3, data = dt)
-fit_ar_ifo <- lm(ip_growth ~ g1 + g2 + g3 + c1 + c2 + c3, data = dt)
+fit_ar <- lm(reformulate(ar_terms, "ip_growth"), data = dt)
+fit_ar_ifo <- lm(reformulate(c(ar_terms, lag_names("climate")), "ip_growth"), data = dt)
 
-rmse <- function(x) sqrt(mean(residuals(x)^2))
+rmse <- function(error) sqrt(mean(error^2))
 data.table(
   model = c("AR(3)", "AR(3) + ifo"),
   adj_r2 = c(summary(fit_ar)$adj.r.squared, summary(fit_ar_ifo)$adj.r.squared),
-  rmse_in_sample = c(rmse(fit_ar), rmse(fit_ar_ifo))
+  rmse_in_sample = c(rmse(residuals(fit_ar)), rmse(residuals(fit_ar_ifo)))
 )
 ```
 
 Adding the climate index raises adjusted R² from
 `r sprintf("%.3f", summary(fit_ar)$adj.r.squared)` to
 `r sprintf("%.3f", summary(fit_ar_ifo)$adj.r.squared)` and lowers in-sample RMSE from
-`r sprintf("%.2f", rmse(fit_ar))` to `r sprintf("%.2f", rmse(fit_ar_ifo))`.
+`r sprintf("%.2f", rmse(residuals(fit_ar)))` to
+`r sprintf("%.2f", rmse(residuals(fit_ar_ifo)))`.
 The nested-model F test rejects the three climate coefficients being jointly zero
 (p = `r pval(forward)`). This is the same test used in the forward Granger comparison above:
 
@@ -358,17 +357,17 @@ forecast_data <- mergelist(
   how = "inner"
 )
 
-diff12 <- function(x) x - shift(x, 12L)
 survey_variables <- setdiff(names(forecast_data), c("yearmonth", "ip_growth"))
 forecast_data[,
-  paste0(survey_variables, "_diff") := lapply(.SD, diff12),
+  paste0(survey_variables, "_diff") := .SD - shift(.SD, 12L),
   .SDcols = survey_variables
 ]
-lag_variables <- setdiff(names(forecast_data), "yearmonth")
-lags <- 1:3
-lag_columns <- paste0(rep(lag_variables, each = length(lags)), lags)
-forecast_data[, (lag_columns) := shift(.SD, lags), .SDcols = lag_variables]
-forecast_data <- na.omit(forecast_data)
+forecast_data <- forecast_data |>
+  _[,
+    c(.(yearmonth = yearmonth), .SD, shift(.SD, lags, give.names = TRUE)),
+    .SDcols = !"yearmonth"
+  ] |>
+  na.omit()
 initial_window <- 120L
 forecast_months <- initial_window + seq_len(nrow(forecast_data) - initial_window)
 
@@ -383,9 +382,8 @@ specs <- CJ(model = names(indicators), transformation = c("levels", "differences
 ]
 specs[, variable := indicators[model]]
 specs[transformation == "differences", variable := paste0(variable, "_diff")]
-ar_terms <- paste0("ip_growth", lags)
 
-roll_forecast <- function(predictors, model, transformation) {
+roll_forecast <- function(predictors) {
   formula <- reformulate(predictors, response = "ip_growth")
   predicted <- vapply(
     forecast_months,
@@ -395,37 +393,40 @@ roll_forecast <- function(predictors, model, transformation) {
     },
     numeric(1L)
   )
-  data.table(
-    model,
-    transformation,
-    yearmonth = forecast_data$yearmonth[forecast_months],
-    actual = forecast_data$ip_growth[forecast_months],
-    predicted
-  )
+  forecast_data[forecast_months, .(yearmonth, actual = ip_growth, predicted = predicted)]
 }
 
-predictions <- rbindlist(c(
-  list(roll_forecast(ar_terms, "AR(3)", "levels")),
-  Map(
-    function(variable, model, transformation) {
-      roll_forecast(c(ar_terms, paste0(variable, lags)), model, transformation)
-    },
-    specs$variable,
-    specs$model,
-    specs$transformation
-  )
-))
+ar_forecast <- roll_forecast(ar_terms)
+survey_predictions <- specs[,
+  roll_forecast(c(ar_terms, lag_names(variable))),
+  by = .(model, transformation)
+]
+survey_predictions[ar_forecast, on = "yearmonth", benchmark := i.predicted]
 
-forecast_scores <- predictions |>
-  _[,
-    .(months = .N, rmse = sqrt(mean((actual - predicted)^2))),
+forecast_scores <- rbind(
+  ar_forecast[, .(
+    model = "AR(3)",
+    transformation = "none",
+    months = .N,
+    rmse = rmse(actual - predicted),
+    improvement_over_ar = 0
+  )],
+  survey_predictions[,
+    .(
+      months = .N,
+      rmse = rmse(actual - predicted),
+      improvement_over_ar = 100 * (1 - rmse(actual - predicted) / rmse(actual - benchmark))
+    ),
     by = .(model, transformation)
-  ] |>
-  _[, improvement_over_ar := 100 * (rmse[model == "AR(3)"] - rmse) / rmse[model == "AR(3)"]] |>
-  _[, let(rmse = round(rmse, 2L), improvement_over_ar = round(improvement_over_ar, 1L))]
+  ]
+)
+forecast_scores[,
+  let(rmse = round(rmse, 2L), improvement_over_ar = round(improvement_over_ar, 1L))
+]
 improvement <- function(which_model, which_transformation) {
   forecast_scores[
-    model == which_model & transformation == which_transformation,
+    .(which_model, which_transformation),
+    on = .(model, transformation),
     improvement_over_ar
   ]
 }
@@ -433,7 +434,7 @@ forecast_scores[]
 ```
 
 The `r forecast_scores[model == "AR(3)", months]` forecasts run from
-`r format(min(predictions$yearmonth), "%B %Y")` to `r format(max(predictions$yearmonth), "%B %Y")`.
+`r format(min(ar_forecast$yearmonth), "%B %Y")` to `r format(max(ar_forecast$yearmonth), "%B %Y")`.
 The survey series in levels repeat the ranking from the lead-lag analysis. Germany-wide
 expectations lower RMSE by `r improvement("Germany expectations", "levels")`% relative to the AR
 benchmark and the climate balance by `r improvement("Germany climate", "levels")`%, while the
@@ -465,10 +466,6 @@ clark_west <- function(actual, benchmark, predicted) {
   mean(f) / sqrt(var(f) / length(f))
 }
 
-survey_predictions <- predictions |>
-  copy() |>
-  _[, benchmark := predicted[model == "AR(3)"], by = yearmonth] |>
-  _[model != "AR(3)"]
 cw_scores <- survey_predictions |>
   _[,
     .(cw_statistic = clark_west(actual, benchmark, predicted)),
@@ -477,7 +474,8 @@ cw_scores <- survey_predictions |>
   _[, p_value := pnorm(-cw_statistic)]
 cw_p <- function(which_model, which_transformation) {
   cw_scores[
-    model == which_model & transformation == which_transformation,
+    .(which_model, which_transformation),
+    on = .(model, transformation),
     sprintf("%.2f", p_value)
   ]
 }
@@ -507,9 +505,11 @@ The line rises when the survey model produces the smaller error and falls when t
 
 ```{r}
 #| label: forecast-stability
-shown <- data.table(
-  model = c("Germany expectations", "Manufacturing expectations", "Germany climate"),
-  transformation = c("differences", "levels", "differences")
+shown <- rowwiseDT(
+  model =                      , transformation = ,
+  "Germany expectations"       , "differences"    ,
+  "Manufacturing expectations" , "levels"         ,
+  "Germany climate"            , "differences"
 )
 shown_predictions <- survey_predictions |>
   _[shown, on = .(model, transformation)] |>
@@ -574,7 +574,7 @@ period_scores <- shown_predictions |>
     .(
       months = .N,
       improvement_over_ar = round(
-        100 * (1 - sqrt(mean((actual - predicted)^2) / mean((actual - benchmark)^2))),
+        100 * (1 - rmse(actual - predicted) / rmse(actual - benchmark)),
         1L
       ),
       p_value = signif(pnorm(-clark_west(actual, benchmark, predicted)), 2L)
@@ -582,7 +582,7 @@ period_scores <- shown_predictions |>
     by = .(label, period)
   ]
 period_improvement <- function(which_label, which_period) {
-  period_scores[label == which_label & period == which_period, improvement_over_ar]
+  period_scores[.(which_label, which_period), on = .(label, period), improvement_over_ar]
 }
 period_scores[]
 ```
