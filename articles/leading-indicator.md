@@ -92,7 +92,9 @@ activity <- survey[ip, on = "yearmonth", nomatch = 0L]
 
 The production series reaches back to 1991, but the ifo index for
 Germany as a whole starts in January 2005, so the overlapping sample
-runs from January 2005 to October 2026 (262 months).
+runs from January 2005 to October 2026 (262 months). The numbers in the
+text update whenever the article is rebuilt, while the interpretation
+was written with data through October 2026.
 
 ### Criterion 1: co-movement
 
@@ -209,7 +211,9 @@ production, and the lead is short: the correlation is nearly flat
 between lag -1 and lag 0. A formal test can determine whether the lead
 holds after accounting for the history of production itself.
 
-### Criterion 2: Granger causality
+### Criterion 2: predictive content
+
+#### Granger causality
 
 A leading indicator should carry information about the *future* of the
 reference series. The [Granger
@@ -218,10 +222,10 @@ whether past values of the ifo index improve a forecast of production
 growth beyond production growth’s own past. We also test the reverse
 direction: an indicator that merely reacts to production would be
 predicted by it. This tests predictive information, not an economic
-causal mechanism. We use three lags of each variable. The conclusion
-does not hinge on this choice: the Schwarz criterion prefers two lags
-and the Akaike criterion considerably more, and the test results are the
-same for any order between them.
+causal mechanism. We use three lags of each variable. The Schwarz
+criterion prefers two lags, while the Akaike criterion selects twelve or
+more once lags of a year are allowed, so we also run the reverse test
+with twelve lags.
 
 ``` r
 
@@ -229,6 +233,7 @@ pval <- function(x) format(signif(x[["Pr(>F)"]][2L], 2L), scientific = FALSE)
 
 forward <- lmtest::grangertest(ip_growth ~ climate, order = 3L, data = activity)
 reverse <- lmtest::grangertest(climate ~ ip_growth, order = 3L, data = activity)
+reverse_long <- lmtest::grangertest(climate ~ ip_growth, order = 12L, data = activity)
 forward
 #> Granger causality test
 #> 
@@ -249,9 +254,12 @@ reverse
 #> 2    255 -3 0.392 0.7589
 ```
 
-The predictive relationship is one-directional. Lags of the ifo climate
-improve the production model (p = 0.000095), while lags of production do
-not improve the climate model (p = 0.76).
+With three lags, the predictive relationship runs in one direction. Lags
+of the ifo climate improve the production model (p = 0.000095), while
+lags of production do not improve the climate model (p = 0.76). The
+forward result also holds with longer lags, but the reverse result does
+not: with twelve lags, production helps to predict the climate index as
+well (p = 0.014).
 
 Consistent with the cross-correlation, the forward-looking expectations
 component gives a slightly stronger signal than the headline climate
@@ -271,7 +279,7 @@ lmtest::grangertest(ip_growth ~ expectation, order = 3L, data = activity)
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
 
-### Criterion 2: in-sample fit
+#### In-sample fit
 
 The second criterion also asks the indicator to improve on a simple
 autoregressive model of activity. Does the ifo index add anything beyond
@@ -286,6 +294,7 @@ accuracy.
 
 dt <- activity |>
   _[, .(
+    yearmonth,
     ip_growth,
     g1 = shift(ip_growth, 1L),
     g2 = shift(ip_growth, 2L),
@@ -330,28 +339,68 @@ anova(fit_ar, fit_ar_ifo)
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
 
+This F test assumes independent errors with constant variance. Neither
+assumption is safe here: year-on-year growth rates of neighboring months
+overlap by eleven months, which leaves the residuals autocorrelated at
+lag twelve, and a few pandemic months are extreme. We therefore repeat
+the test with Newey-West standard errors, which allow for
+autocorrelation, and with HC3 standard errors, which are more cautious
+when a few observations are influential. We also run it on the sample
+before 2020.
+
+``` r
+
+robust_test <- function(data) {
+  ar <- lm(formula(fit_ar), data = data)
+  ar_ifo <- lm(formula(fit_ar_ifo), data = data)
+  newey_west <- function(x) sandwich::NeweyWest(x, lag = 12L, prewhite = FALSE)
+  list(
+    months = nrow(data),
+    classical = pval(anova(ar, ar_ifo)),
+    newey_west = pval(lmtest::waldtest(ar, ar_ifo, vcov = newey_west)),
+    hc3 = pval(lmtest::waldtest(ar, ar_ifo, vcov = sandwich::vcovHC))
+  )
+}
+robust_scores <- rbindlist(
+  list("Full sample" = robust_test(dt), "Before 2020" = robust_test(dt[year(yearmonth) < 2020L])),
+  idcol = "sample"
+)
+robust_scores
+#>         sample months classical newey_west    hc3
+#>         <char>  <int>    <char>     <char> <char>
+#> 1: Full sample    259  0.000095      0.014   0.14
+#> 2: Before 2020    177    0.0011  0.0000095 0.0075
+```
+
+The full-sample evidence is weaker than the classical test suggests. The
+p-value rises to 0.014 with Newey-West and to 0.14 with HC3 standard
+errors, so the result depends on how much weight the pandemic months
+receive. Before 2020, the climate index is significant under all three.
+
 ### Criterion 3: forecast value
 
 In-sample fit does not guarantee a better forecast, so the third
 criterion asks whether the indicator improves out-of-sample forecasts.
-We switch from the index values used above to the balances: the vintage
-workbooks provide balances only, and Hüfner and Schröder also work with
-the expectations balance. We compare the Germany-wide climate,
-situation, and expectations balances in an expanding-window design. We
-also include manufacturing expectations to test whether a more closely
-matched survey series improves the forecast, as suggested by Lehmann’s
-review. For manufacturing expectations, we use the value first published
-for each month. This prevents later survey revisions from entering
-earlier forecasts.
+We switch from the index values used above to the balances: the
+manufacturing vintages used below are balances, and Hüfner and Schröder
+also work with the expectations balance. We compare the Germany-wide
+climate, situation, and expectations balances in an expanding-window
+design. We also include manufacturing expectations to test whether a
+more closely matched survey series improves the forecast, as suggested
+by Lehmann’s review. For manufacturing expectations, we use the value
+first published for each month. This prevents later survey revisions
+from entering earlier forecasts. The Germany-wide vintages start only in
+April 2018, too late for the estimation window used here.
 
 The transformation of the survey series may also affect the comparison.
 Lehmann argues that survey indicators should either enter in levels when
 the target is a cyclical component or be transformed like the forecast
 target. Because our target is year-on-year production growth, we compare
 the Germany-wide climate and expectations balances in levels and as
-twelve-month differences. All specifications use the same sample.
-Starting with ten years of data, we re-estimate each model monthly and
-predict the next observation.
+twelve-month differences. All specifications use the same sample, which
+ends with the latest manufacturing vintage. Starting with ten years of
+data, we re-estimate each model monthly and predict the next
+observation.
 
 ``` r
 
@@ -399,7 +448,8 @@ indicators <- c(
 specs <- CJ(model = names(indicators), transformation = c("levels", "differences"), sorted = FALSE)[
   transformation == "levels" | model %in% c("Germany climate", "Germany expectations")
 ]
-specs[, variable := paste0(indicators[model], fifelse(transformation == "differences", "_diff", ""))]
+specs[, variable := indicators[model]]
+specs[transformation == "differences", variable := paste0(variable, "_diff")]
 ar_terms <- paste0("ip_growth", lags)
 
 roll_forecast <- function(predictors, model, transformation) {
@@ -458,19 +508,20 @@ forecast_scores[]
 #> 7: Manufacturing expectations         levels    117  4.58                 5.1
 ```
 
-Across 117 forecasts, the survey series in levels repeat the ranking
-from the lead-lag analysis. Germany-wide expectations lower RMSE by 0.8%
-relative to the AR benchmark and the climate balance by 0.5%, while the
-situation balance offers no improvement (-1%). Manufacturing
-expectations lower RMSE by 5.1%, so the closer sectoral match appears to
-matter. Matching the transformation changes this picture. As
-twelve-month differences, the Germany-wide climate balance lowers RMSE
-by 5.4%, on par with manufacturing expectations in levels at 5.1%.
-Germany-wide expectations improve to 3%. The differenced headline series
-therefore produces a similar full-sample RMSE improvement to
-manufacturing expectations. This remains a pseudo-out-of-sample exercise
-because industrial production and the Germany-wide balances use their
-latest vintages. The manufacturing series uses first-release values.
+The 117 forecasts run from April 2016 to December 2025. The survey
+series in levels repeat the ranking from the lead-lag analysis.
+Germany-wide expectations lower RMSE by 0.8% relative to the AR
+benchmark and the climate balance by 0.5%, while the situation balance
+offers no improvement (-1%). Manufacturing expectations lower RMSE by
+5.1%, so the closer sectoral match appears to matter. Matching the
+transformation changes this picture. As twelve-month differences, the
+Germany-wide climate balance lowers RMSE by 5.4%, on par with
+manufacturing expectations in levels at 5.1%. Germany-wide expectations
+improve to 3%. The differenced headline series therefore produces a
+similar full-sample RMSE improvement to manufacturing expectations. This
+remains a pseudo-out-of-sample exercise because industrial production
+and the Germany-wide balances use their latest vintages. The
+manufacturing series uses first-release values.
 
 Are these gains statistically distinguishable from the benchmark? A
 [Diebold and Mariano
@@ -486,18 +537,21 @@ benchmark?
 
 ``` r
 
-cw_scores <- predictions |>
-  _[, .(yearmonth, model, transformation, actual, predicted)] |>
+clark_west <- function(actual, benchmark, predicted) {
+  f <- (actual - benchmark)^2 - (actual - predicted)^2 + (benchmark - predicted)^2
+  mean(f) / sqrt(var(f) / length(f))
+}
+
+survey_predictions <- predictions |>
+  copy() |>
   _[, benchmark := predicted[model == "AR(3)"], by = yearmonth] |>
-  _[
-    model != "AR(3)",
-    {
-      f <- (actual - benchmark)^2 - (actual - predicted)^2 + (benchmark - predicted)^2
-      cw <- mean(f) / sqrt(var(f) / .N)
-      .(cw_statistic = cw, p_value = pnorm(-cw))
-    },
+  _[model != "AR(3)"]
+cw_scores <- survey_predictions |>
+  _[,
+    .(cw_statistic = clark_west(actual, benchmark, predicted)),
     by = .(model, transformation)
-  ]
+  ] |>
+  _[, p_value := pnorm(-cw_statistic)]
 cw_p <- function(which_model, which_transformation) {
   cw_scores[
     model == which_model & transformation == which_transformation,
@@ -530,7 +584,7 @@ predictive content is not confined to manufacturing expectations.
 Whether that evidence rests on a few extreme months is the next
 question.
 
-### When do the survey indicators help?
+### Criterion 2 revisited: stability over time
 
 The second criterion also requires the relationship to be stable over
 time, and the average RMSE hides when the forecast gains occur. We
@@ -543,15 +597,19 @@ the benchmark does.
 
 shown <- data.table(
   model = c("Germany expectations", "Manufacturing expectations", "Germany climate"),
-  transformation = c("levels", "levels", "differences")
+  transformation = c("differences", "levels", "differences")
 )
-forecast_gain <- predictions |>
-  _[, .(yearmonth, model, transformation, error = (actual - predicted)^2)] |>
-  _[, benchmark_error := error[model == "AR(3)"], by = yearmonth] |>
+shown_predictions <- survey_predictions |>
   _[shown, on = .(model, transformation)] |>
   _[, label := paste0(model, " (", transformation, ")")] |>
-  setorder(label, yearmonth) |>
-  _[, .(yearmonth, cumulative_gain = cumsum(benchmark_error - error)), by = label]
+  setorder(label, yearmonth)
+forecast_gain <- shown_predictions[,
+  .(
+    yearmonth,
+    cumulative_gain = cumsum((actual - benchmark)^2 - (actual - predicted)^2)
+  ),
+  by = label
+]
 
 ggplot(forecast_gain, aes(x = yearmonth, y = cumulative_gain, color = label)) +
   annotate(
@@ -571,31 +629,116 @@ ggplot(forecast_gain, aes(x = yearmonth, y = cumulative_gain, color = label)) +
     y = "Cumulative squared-error reduction",
     caption = sprintf(
       "Shaded area: January 2020 to December 2021.\nSources: ifo Business Survey and Deutsche Bundesbank, %s.",
-      format(max(activity$yearmonth), "%B %Y")
+      format(max(forecast_gain$yearmonth), "%B %Y")
     )
   ) +
   scale_color_manual(
     values = c(
-      "Germany expectations (levels)" = "darkred",
+      "Germany expectations (differences)" = "darkred",
       "Manufacturing expectations (levels)" = "darkblue",
       "Germany climate (differences)" = "darkgrey"
     )
   ) +
+  guides(color = guide_legend(nrow = 2L)) +
   theme_ifo() +
   theme(axis.title.y = element_text())
 ```
 
 ![](leading-indicator_files/figure-html/forecast-stability-1.png)
 
+Cumulative squared errors are dominated by the months with the largest
+errors. Splitting the forecasts into three periods shows how each model
+performs relative to the benchmark in calmer times:
+
+``` r
+
+period_scores <- shown_predictions |>
+  _[,
+    period := fcase(
+      year(yearmonth) < 2020L , "before 2020" ,
+      year(yearmonth) < 2022L , "2020-2021"   ,
+      default = "from 2022"
+    )
+  ] |>
+  _[,
+    .(
+      months = .N,
+      improvement_over_ar = round(
+        100 * (1 - sqrt(mean((actual - predicted)^2) / mean((actual - benchmark)^2))),
+        1L
+      ),
+      p_value = signif(pnorm(-clark_west(actual, benchmark, predicted)), 2L)
+    ),
+    by = .(label, period)
+  ]
+period_improvement <- function(which_label, which_period) {
+  period_scores[label == which_label & period == which_period, improvement_over_ar]
+}
+period_scores[]
+#>                                  label      period months improvement_over_ar
+#>                                 <char>      <char>  <int>               <num>
+#> 1:       Germany climate (differences) before 2020     45                12.3
+#> 2:       Germany climate (differences)   2020-2021     24                13.1
+#> 3:       Germany climate (differences)   from 2022     48               -32.9
+#> 4:  Germany expectations (differences) before 2020     45                12.7
+#> 5:  Germany expectations (differences)   2020-2021     24                15.4
+#> 6:  Germany expectations (differences)   from 2022     48               -53.0
+#> 7: Manufacturing expectations (levels) before 2020     45                 3.7
+#> 8: Manufacturing expectations (levels)   2020-2021     24                13.4
+#> 9: Manufacturing expectations (levels)   from 2022     48               -32.8
+#>    p_value
+#>      <num>
+#> 1: 0.00015
+#> 2: 0.02900
+#> 3: 0.35000
+#> 4: 0.00026
+#> 5: 0.04600
+#> 6: 0.60000
+#> 7: 0.02000
+#> 8: 0.03400
+#> 9: 0.39000
+```
+
+Before 2020, all three models beat the benchmark. The differenced
+climate balance lowers RMSE by 12.3% and differenced expectations by
+12.7%, compared with 3.7% for manufacturing expectations. The gains
+continue through the pandemic and then reverse: from 2022, all three
+models forecast worse than the benchmark, with RMSE higher by 32.9%,
+53%, and 32.8%, respectively. The chart shows that these losses fall
+between early 2022 and spring 2023. Since then the cumulative gains have
+been nearly flat, so the survey models have performed about as well as
+the benchmark.
+
+### Summary
+
+Measured against the three criteria, the evidence for the ifo indicators
+is mixed:
+
+1.  **Co-movement: met.** The ifo climate and production growth share
+    the same broad swings. The lead is short, however, and only
+    expectations peak ahead of production.
+2.  **Predictive content: partly met.** The climate index adds
+    information to an autoregressive model, clearly so before 2020. Over
+    the full sample, the significance depends on the choice of standard
+    errors, and the forecast gains are not stable over time.
+3.  **Forecast value: partly met.** Manufacturing expectations and the
+    differenced Germany-wide series improve on the benchmark over the
+    full sample, but they lost ground in 2022 and early 2023 and have
+    added little since.
+
 ### Caveats
 
 **The pandemic has an outsized influence on the sample.** Most of the
-cumulative forecast gain appears in 2020 and 2021. After 2022,
-Germany-wide expectations give back most of that advantage, while
-manufacturing expectations and the differenced climate balance keep
-about half of theirs. The full-sample RMSE therefore does not show a
-stable forecasting advantage. A pre-2020 estimation or pandemic
-indicators would provide a stricter sensitivity check.
+cumulative forecast gain appears in 2020 and 2021. By the end of the
+sample, differenced Germany-wide expectations have lost 76% of the gain
+accumulated through 2021, the differenced climate balance 50%, and
+manufacturing expectations 51%. The periods are also short, so their
+p-values are only indicative.
+
+**Year-on-year growth may understate the lead.** Lehmann argues that
+growth rates still contain the trend of the original series and thereby
+mask the leading properties of the ifo indicators. A cyclical component
+of production would be an alternative target.
 
 **Industrial production and the Germany-wide ifo series use their latest
 vintages.** Manufacturing expectations use first-release values. The ifo

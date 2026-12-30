@@ -155,7 +155,9 @@ Hüfner and Schröder as their measure of economic activity.</p>
 <span><span class="va">activity</span> <span class="op">&lt;-</span> <span class="va">survey</span><span class="op">[</span><span class="va">ip</span>, on <span class="op">=</span> <span class="st">"yearmonth"</span>, nomatch <span class="op">=</span> <span class="fl">0L</span><span class="op">]</span></span></code></pre></div>
 <p>The production series reaches back to 1991, but the ifo index for
 Germany as a whole starts in January 2005, so the overlapping sample
-runs from January 2005 to October 2026 (262 months).</p>
+runs from January 2005 to October 2026 (262 months). The numbers in the
+text update whenever the article is rebuilt, while the interpretation
+was written with data through October 2026.</p>
 </div>
 <div class="section level3">
 <h3 id="criterion-1-co-movement">Criterion 1: co-movement<a class="anchor" aria-label="anchor" href="#criterion-1-co-movement"></a>
@@ -258,8 +260,11 @@ between lag -1 and lag 0. A formal test can determine whether the lead
 holds after accounting for the history of production itself.</p>
 </div>
 <div class="section level3">
-<h3 id="criterion-2-granger-causality">Criterion 2: Granger causality<a class="anchor" aria-label="anchor" href="#criterion-2-granger-causality"></a>
+<h3 id="criterion-2-predictive-content">Criterion 2: predictive content<a class="anchor" aria-label="anchor" href="#criterion-2-predictive-content"></a>
 </h3>
+<div class="section level4">
+<h4 id="granger-causality">Granger causality<a class="anchor" aria-label="anchor" href="#granger-causality"></a>
+</h4>
 <p>A leading indicator should carry information about the
 <em>future</em> of the reference series. The <a href="https://en.wikipedia.org/wiki/Granger_causality" class="external-link">Granger
 causality</a> test asks whether past values of the ifo index improve a
@@ -267,14 +272,15 @@ forecast of production growth beyond production growth’s own past. We
 also test the reverse direction: an indicator that merely reacts to
 production would be predicted by it. This tests predictive information,
 not an economic causal mechanism. We use three lags of each variable.
-The conclusion does not hinge on this choice: the Schwarz criterion
-prefers two lags and the Akaike criterion considerably more, and the
-test results are the same for any order between them.</p>
+The Schwarz criterion prefers two lags, while the Akaike criterion
+selects twelve or more once lags of a year are allowed, so we also run
+the reverse test with twelve lags.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pval</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">x</span><span class="op">[[</span><span class="st">"Pr(&gt;F)"</span><span class="op">]</span><span class="op">]</span><span class="op">[</span><span class="fl">2L</span><span class="op">]</span>, <span class="fl">2L</span><span class="op">)</span>, scientific <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">forward</span> <span class="op">&lt;-</span> <span class="fu">lmtest</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lmtest/man/grangertest.html" class="external-link">grangertest</a></span><span class="op">(</span><span class="va">ip_growth</span> <span class="op">~</span> <span class="va">climate</span>, order <span class="op">=</span> <span class="fl">3L</span>, data <span class="op">=</span> <span class="va">activity</span><span class="op">)</span></span>
 <span><span class="va">reverse</span> <span class="op">&lt;-</span> <span class="fu">lmtest</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lmtest/man/grangertest.html" class="external-link">grangertest</a></span><span class="op">(</span><span class="va">climate</span> <span class="op">~</span> <span class="va">ip_growth</span>, order <span class="op">=</span> <span class="fl">3L</span>, data <span class="op">=</span> <span class="va">activity</span><span class="op">)</span></span>
+<span><span class="va">reverse_long</span> <span class="op">&lt;-</span> <span class="fu">lmtest</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lmtest/man/grangertest.html" class="external-link">grangertest</a></span><span class="op">(</span><span class="va">climate</span> <span class="op">~</span> <span class="va">ip_growth</span>, order <span class="op">=</span> <span class="fl">12L</span>, data <span class="op">=</span> <span class="va">activity</span><span class="op">)</span></span>
 <span><span class="va">forward</span></span>
 <span><span class="co">#&gt; Granger causality test</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -293,9 +299,12 @@ test results are the same for any order between them.</p>
 <span><span class="co">#&gt;   Res.Df Df     F Pr(&gt;F)</span></span>
 <span><span class="co">#&gt; 1    252                </span></span>
 <span><span class="co">#&gt; 2    255 -3 0.392 0.7589</span></span></code></pre></div>
-<p>The predictive relationship is one-directional. Lags of the ifo
-climate improve the production model (p = 0.000095), while lags of
-production do not improve the climate model (p = 0.76).</p>
+<p>With three lags, the predictive relationship runs in one direction.
+Lags of the ifo climate improve the production model (p = 0.000095),
+while lags of production do not improve the climate model (p = 0.76).
+The forward result also holds with longer lags, but the reverse result
+does not: with twelve lags, production helps to predict the climate
+index as well (p = 0.014).</p>
 <p>Consistent with the cross-correlation, the forward-looking
 expectations component gives a slightly stronger signal than the
 headline climate index.</p>
@@ -311,9 +320,9 @@ headline climate index.</p>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span></code></pre></div>
 </div>
-<div class="section level3">
-<h3 id="criterion-2-in-sample-fit">Criterion 2: in-sample fit<a class="anchor" aria-label="anchor" href="#criterion-2-in-sample-fit"></a>
-</h3>
+<div class="section level4">
+<h4 id="in-sample-fit">In-sample fit<a class="anchor" aria-label="anchor" href="#in-sample-fit"></a>
+</h4>
 <p>The second criterion also asks the indicator to improve on a simple
 autoregressive model of activity. Does the ifo index add anything beyond
 what production growth already says about itself? We compare an
@@ -325,6 +334,7 @@ accuracy.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dt</span> <span class="op">&lt;-</span> <span class="va">activity</span> <span class="op">|&gt;</span></span>
 <span>  <span class="va">_</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span></span>
+<span>    <span class="va">yearmonth</span>,</span>
 <span>    <span class="va">ip_growth</span>,</span>
 <span>    g1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">ip_growth</span>, <span class="fl">1L</span><span class="op">)</span>,</span>
 <span>    g2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">ip_growth</span>, <span class="fl">2L</span><span class="op">)</span>,</span>
@@ -363,30 +373,67 @@ is the same test used in the forward Granger comparison above:</p>
 <span><span class="co">#&gt; 2    252 2806.3  3    246.04 7.3648 9.474e-05 ***</span></span>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span></code></pre></div>
+<p>This F test assumes independent errors with constant variance.
+Neither assumption is safe here: year-on-year growth rates of
+neighboring months overlap by eleven months, which leaves the residuals
+autocorrelated at lag twelve, and a few pandemic months are extreme. We
+therefore repeat the test with Newey-West standard errors, which allow
+for autocorrelation, and with HC3 standard errors, which are more
+cautious when a few observations are influential. We also run it on the
+sample before 2020.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">robust_test</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">ar</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></span><span class="op">(</span><span class="va">fit_ar</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span></span>
+<span>  <span class="va">ar_ifo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></span><span class="op">(</span><span class="va">fit_ar_ifo</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span></span>
+<span>  <span class="va">newey_west</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu">sandwich</span><span class="fu">::</span><span class="fu"><a href="https://zeileis.codeberg.page/sandwich/reference/NeweyWest.html" class="external-link">NeweyWest</a></span><span class="op">(</span><span class="va">x</span>, lag <span class="op">=</span> <span class="fl">12L</span>, prewhite <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    months <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span>,</span>
+<span>    classical <span class="op">=</span> <span class="fu">pval</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">ar</span>, <span class="va">ar_ifo</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    newey_west <span class="op">=</span> <span class="fu">pval</span><span class="op">(</span><span class="fu">lmtest</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lmtest/man/waldtest.html" class="external-link">waldtest</a></span><span class="op">(</span><span class="va">ar</span>, <span class="va">ar_ifo</span>, vcov <span class="op">=</span> <span class="va">newey_west</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    hc3 <span class="op">=</span> <span class="fu">pval</span><span class="op">(</span><span class="fu">lmtest</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lmtest/man/waldtest.html" class="external-link">waldtest</a></span><span class="op">(</span><span class="va">ar</span>, <span class="va">ar_ifo</span>, vcov <span class="op">=</span> <span class="fu">sandwich</span><span class="fu">::</span><span class="va"><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">vcovHC</a></span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">robust_scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"Full sample"</span> <span class="op">=</span> <span class="fu">robust_test</span><span class="op">(</span><span class="va">dt</span><span class="op">)</span>, <span class="st">"Before 2020"</span> <span class="op">=</span> <span class="fu">robust_test</span><span class="op">(</span><span class="va">dt</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/IDateTime.html" class="external-link">year</a></span><span class="op">(</span><span class="va">yearmonth</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">2020L</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  idcol <span class="op">=</span> <span class="st">"sample"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">robust_scores</span></span>
+<span><span class="co">#&gt;         sample months classical newey_west    hc3</span></span>
+<span><span class="co">#&gt;         &lt;char&gt;  &lt;int&gt;    &lt;char&gt;     &lt;char&gt; &lt;char&gt;</span></span>
+<span><span class="co">#&gt; 1: Full sample    259  0.000095      0.014   0.14</span></span>
+<span><span class="co">#&gt; 2: Before 2020    177    0.0011  0.0000095 0.0075</span></span></code></pre></div>
+<p>The full-sample evidence is weaker than the classical test suggests.
+The p-value rises to 0.014 with Newey-West and to 0.14 with HC3 standard
+errors, so the result depends on how much weight the pandemic months
+receive. Before 2020, the climate index is significant under all
+three.</p>
+</div>
 </div>
 <div class="section level3">
 <h3 id="criterion-3-forecast-value">Criterion 3: forecast value<a class="anchor" aria-label="anchor" href="#criterion-3-forecast-value"></a>
 </h3>
 <p>In-sample fit does not guarantee a better forecast, so the third
 criterion asks whether the indicator improves out-of-sample forecasts.
-We switch from the index values used above to the balances: the vintage
-workbooks provide balances only, and Hüfner and Schröder also work with
-the expectations balance. We compare the Germany-wide climate,
-situation, and expectations balances in an expanding-window design. We
-also include manufacturing expectations to test whether a more closely
-matched survey series improves the forecast, as suggested by Lehmann’s
-review. For manufacturing expectations, we use the value first published
-for each month. This prevents later survey revisions from entering
-earlier forecasts.</p>
+We switch from the index values used above to the balances: the
+manufacturing vintages used below are balances, and Hüfner and Schröder
+also work with the expectations balance. We compare the Germany-wide
+climate, situation, and expectations balances in an expanding-window
+design. We also include manufacturing expectations to test whether a
+more closely matched survey series improves the forecast, as suggested
+by Lehmann’s review. For manufacturing expectations, we use the value
+first published for each month. This prevents later survey revisions
+from entering earlier forecasts. The Germany-wide vintages start only in
+April 2018, too late for the estimation window used here.</p>
 <p>The transformation of the survey series may also affect the
 comparison. Lehmann argues that survey indicators should either enter in
 levels when the target is a cyclical component or be transformed like
 the forecast target. Because our target is year-on-year production
 growth, we compare the Germany-wide climate and expectations balances in
 levels and as twelve-month differences. All specifications use the same
-sample. Starting with ten years of data, we re-estimate each model
-monthly and predict the next observation.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+sample, which ends with the latest manufacturing vintage. Starting with
+ten years of data, we re-estimate each model monthly and predict the
+next observation.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">germany_components</span> <span class="op">&lt;-</span> <span class="va">survey_long</span> <span class="op">|&gt;</span></span>
 <span>  <span class="va">_</span><span class="op">[</span><span class="va">series</span> <span class="op">==</span> <span class="st">"balance"</span><span class="op">]</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/dcast.data.table.html" class="external-link">dcast</a></span><span class="op">(</span><span class="va">yearmonth</span> <span class="op">~</span> <span class="va">indicator</span>, value.var <span class="op">=</span> <span class="st">"value"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -431,7 +478,8 @@ monthly and predict the next observation.</p>
 <span><span class="va">specs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/J.html" class="external-link">CJ</a></span><span class="op">(</span>model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">indicators</span><span class="op">)</span>, transformation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"levels"</span>, <span class="st">"differences"</span><span class="op">)</span>, sorted <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">[</span></span>
 <span>  <span class="va">transformation</span> <span class="op">==</span> <span class="st">"levels"</span> <span class="op">|</span> <span class="va">model</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Germany climate"</span>, <span class="st">"Germany expectations"</span><span class="op">)</span></span>
 <span><span class="op">]</span></span>
-<span><span class="va">specs</span><span class="op">[</span>, <span class="va">variable</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">indicators</span><span class="op">[</span><span class="va">model</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fifelse.html" class="external-link">fifelse</a></span><span class="op">(</span><span class="va">transformation</span> <span class="op">==</span> <span class="st">"differences"</span>, <span class="st">"_diff"</span>, <span class="st">""</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">specs</span><span class="op">[</span>, <span class="va">variable</span> <span class="op">:=</span> <span class="va">indicators</span><span class="op">[</span><span class="va">model</span><span class="op">]</span><span class="op">]</span></span>
+<span><span class="va">specs</span><span class="op">[</span><span class="va">transformation</span> <span class="op">==</span> <span class="st">"differences"</span>, <span class="va">variable</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">variable</span>, <span class="st">"_diff"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">ar_terms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"ip_growth"</span>, <span class="va">lags</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">roll_forecast</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">predictors</span>, <span class="va">model</span>, <span class="va">transformation</span><span class="op">)</span> <span class="op">{</span></span>
@@ -488,19 +536,20 @@ monthly and predict the next observation.</p>
 <span><span class="co">#&gt; 5:       Germany expectations         levels    117  4.79                 0.8</span></span>
 <span><span class="co">#&gt; 6:       Germany expectations    differences    117  4.68                 3.0</span></span>
 <span><span class="co">#&gt; 7: Manufacturing expectations         levels    117  4.58                 5.1</span></span></code></pre></div>
-<p>Across 117 forecasts, the survey series in levels repeat the ranking
-from the lead-lag analysis. Germany-wide expectations lower RMSE by 0.8%
-relative to the AR benchmark and the climate balance by 0.5%, while the
-situation balance offers no improvement (-1%). Manufacturing
-expectations lower RMSE by 5.1%, so the closer sectoral match appears to
-matter. Matching the transformation changes this picture. As
-twelve-month differences, the Germany-wide climate balance lowers RMSE
-by 5.4%, on par with manufacturing expectations in levels at 5.1%.
-Germany-wide expectations improve to 3%. The differenced headline series
-therefore produces a similar full-sample RMSE improvement to
-manufacturing expectations. This remains a pseudo-out-of-sample exercise
-because industrial production and the Germany-wide balances use their
-latest vintages. The manufacturing series uses first-release values.</p>
+<p>The 117 forecasts run from April 2016 to December 2025. The survey
+series in levels repeat the ranking from the lead-lag analysis.
+Germany-wide expectations lower RMSE by 0.8% relative to the AR
+benchmark and the climate balance by 0.5%, while the situation balance
+offers no improvement (-1%). Manufacturing expectations lower RMSE by
+5.1%, so the closer sectoral match appears to matter. Matching the
+transformation changes this picture. As twelve-month differences, the
+Germany-wide climate balance lowers RMSE by 5.4%, on par with
+manufacturing expectations in levels at 5.1%. Germany-wide expectations
+improve to 3%. The differenced headline series therefore produces a
+similar full-sample RMSE improvement to manufacturing expectations. This
+remains a pseudo-out-of-sample exercise because industrial production
+and the Germany-wide balances use their latest vintages. The
+manufacturing series uses first-release values.</p>
 <p>Are these gains statistically distinguishable from the benchmark? A
 <a href="https://doi.org/10.1080/07350015.1995.10524599" class="external-link">Diebold and
 Mariano (1995)</a> test on the squared-error differentials would be
@@ -511,19 +560,22 @@ noise to its forecasts. <a href="https://doi.org/10.1016/j.jeconom.2006.05.023" 
 two forecasts back to the loss differential. The adjusted statistic is
 approximately standard normal, and the test is one-sided: does the
 survey model improve on the benchmark?</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cw_scores</span> <span class="op">&lt;-</span> <span class="va">predictions</span> <span class="op">|&gt;</span></span>
-<span>  <span class="va">_</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">yearmonth</span>, <span class="va">model</span>, <span class="va">transformation</span>, <span class="va">actual</span>, <span class="va">predicted</span><span class="op">)</span><span class="op">]</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">clark_west</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">actual</span>, <span class="va">benchmark</span>, <span class="va">predicted</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">f</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">actual</span> <span class="op">-</span> <span class="va">benchmark</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op">-</span> <span class="op">(</span><span class="va">actual</span> <span class="op">-</span> <span class="va">predicted</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="op">(</span><span class="va">benchmark</span> <span class="op">-</span> <span class="va">predicted</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">survey_predictions</span> <span class="op">&lt;-</span> <span class="va">predictions</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="va">_</span><span class="op">[</span>, <span class="va">benchmark</span> <span class="op">:=</span> <span class="va">predicted</span><span class="op">[</span><span class="va">model</span> <span class="op">==</span> <span class="st">"AR(3)"</span><span class="op">]</span>, by <span class="op">=</span> <span class="va">yearmonth</span><span class="op">]</span> <span class="op">|&gt;</span></span>
-<span>  <span class="va">_</span><span class="op">[</span></span>
-<span>    <span class="va">model</span> <span class="op">!=</span> <span class="st">"AR(3)"</span>,</span>
-<span>    <span class="op">{</span></span>
-<span>      <span class="va">f</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">actual</span> <span class="op">-</span> <span class="va">benchmark</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op">-</span> <span class="op">(</span><span class="va">actual</span> <span class="op">-</span> <span class="va">predicted</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="op">(</span><span class="va">benchmark</span> <span class="op">-</span> <span class="va">predicted</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span></span>
-<span>      <span class="va">cw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">/</span> <span class="va">.N</span><span class="op">)</span></span>
-<span>      <span class="fu">.</span><span class="op">(</span>cw_statistic <span class="op">=</span> <span class="va">cw</span>, p_value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">pnorm</a></span><span class="op">(</span><span class="op">-</span><span class="va">cw</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="op">}</span>,</span>
+<span>  <span class="va">_</span><span class="op">[</span><span class="va">model</span> <span class="op">!=</span> <span class="st">"AR(3)"</span><span class="op">]</span></span>
+<span><span class="va">cw_scores</span> <span class="op">&lt;-</span> <span class="va">survey_predictions</span> <span class="op">|&gt;</span></span>
+<span>  <span class="va">_</span><span class="op">[</span>,</span>
+<span>    <span class="fu">.</span><span class="op">(</span>cw_statistic <span class="op">=</span> <span class="fu">clark_west</span><span class="op">(</span><span class="va">actual</span>, <span class="va">benchmark</span>, <span class="va">predicted</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>    by <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">model</span>, <span class="va">transformation</span><span class="op">)</span></span>
-<span>  <span class="op">]</span></span>
+<span>  <span class="op">]</span> <span class="op">|&gt;</span></span>
+<span>  <span class="va">_</span><span class="op">[</span>, <span class="va">p_value</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">pnorm</a></span><span class="op">(</span><span class="op">-</span><span class="va">cw_statistic</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">cw_p</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">which_model</span>, <span class="va">which_transformation</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">cw_scores</span><span class="op">[</span></span>
 <span>    <span class="va">model</span> <span class="op">==</span> <span class="va">which_model</span> <span class="op">&amp;</span> <span class="va">transformation</span> <span class="op">==</span> <span class="va">which_transformation</span>,</span>
@@ -555,7 +607,7 @@ Whether that evidence rests on a few extreme months is the next
 question.</p>
 </div>
 <div class="section level3">
-<h3 id="when-do-the-survey-indicators-help">When do the survey indicators help?<a class="anchor" aria-label="anchor" href="#when-do-the-survey-indicators-help"></a>
+<h3 id="criterion-2-revisited-stability-over-time">Criterion 2 revisited: stability over time<a class="anchor" aria-label="anchor" href="#criterion-2-revisited-stability-over-time"></a>
 </h3>
 <p>The second criterion also requires the relationship to be stable over
 time, and the average RMSE hides when the forecast gains occur. We
@@ -563,18 +615,22 @@ accumulate the monthly difference in squared errors between the AR
 benchmark and the three survey models with the largest gains. The line
 rises when the survey model produces the smaller error and falls when
 the benchmark does.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">shown</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span></span>
 <span>  model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Germany expectations"</span>, <span class="st">"Manufacturing expectations"</span>, <span class="st">"Germany climate"</span><span class="op">)</span>,</span>
-<span>  transformation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"levels"</span>, <span class="st">"levels"</span>, <span class="st">"differences"</span><span class="op">)</span></span>
+<span>  transformation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"differences"</span>, <span class="st">"levels"</span>, <span class="st">"differences"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">forecast_gain</span> <span class="op">&lt;-</span> <span class="va">predictions</span> <span class="op">|&gt;</span></span>
-<span>  <span class="va">_</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">yearmonth</span>, <span class="va">model</span>, <span class="va">transformation</span>, error <span class="op">=</span> <span class="op">(</span><span class="va">actual</span> <span class="op">-</span> <span class="va">predicted</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">]</span> <span class="op">|&gt;</span></span>
-<span>  <span class="va">_</span><span class="op">[</span>, <span class="va">benchmark_error</span> <span class="op">:=</span> <span class="va">error</span><span class="op">[</span><span class="va">model</span> <span class="op">==</span> <span class="st">"AR(3)"</span><span class="op">]</span>, by <span class="op">=</span> <span class="va">yearmonth</span><span class="op">]</span> <span class="op">|&gt;</span></span>
+<span><span class="va">shown_predictions</span> <span class="op">&lt;-</span> <span class="va">survey_predictions</span> <span class="op">|&gt;</span></span>
 <span>  <span class="va">_</span><span class="op">[</span><span class="va">shown</span>, on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">model</span>, <span class="va">transformation</span><span class="op">)</span><span class="op">]</span> <span class="op">|&gt;</span></span>
 <span>  <span class="va">_</span><span class="op">[</span>, <span class="va">label</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">model</span>, <span class="st">" ("</span>, <span class="va">transformation</span>, <span class="st">")"</span><span class="op">)</span><span class="op">]</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">label</span>, <span class="va">yearmonth</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="va">_</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">yearmonth</span>, cumulative_gain <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="va">benchmark_error</span> <span class="op">-</span> <span class="va">error</span><span class="op">)</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">label</span><span class="op">]</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">label</span>, <span class="va">yearmonth</span><span class="op">)</span></span>
+<span><span class="va">forecast_gain</span> <span class="op">&lt;-</span> <span class="va">shown_predictions</span><span class="op">[</span>,</span>
+<span>  <span class="fu">.</span><span class="op">(</span></span>
+<span>    <span class="va">yearmonth</span>,</span>
+<span>    cumulative_gain <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="op">(</span><span class="va">actual</span> <span class="op">-</span> <span class="va">benchmark</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op">-</span> <span class="op">(</span><span class="va">actual</span> <span class="op">-</span> <span class="va">predicted</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  by <span class="op">=</span> <span class="va">label</span></span>
+<span><span class="op">]</span></span>
 <span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">forecast_gain</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">yearmonth</span>, y <span class="op">=</span> <span class="va">cumulative_gain</span>, color <span class="op">=</span> <span class="va">label</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/annotate.html" class="external-link">annotate</a></span><span class="op">(</span></span>
@@ -594,30 +650,114 @@ the benchmark does.</p>
 <span>    y <span class="op">=</span> <span class="st">"Cumulative squared-error reduction"</span>,</span>
 <span>    caption <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span></span>
 <span>      <span class="st">"Shaded area: January 2020 to December 2021.\nSources: ifo Business Survey and Deutsche Bundesbank, %s."</span>,</span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">activity</span><span class="op">$</span><span class="va">yearmonth</span><span class="op">)</span>, <span class="st">"%B %Y"</span><span class="op">)</span></span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">forecast_gain</span><span class="op">$</span><span class="va">yearmonth</span><span class="op">)</span>, <span class="st">"%B %Y"</span><span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_color_manual</a></span><span class="op">(</span></span>
 <span>    values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>      <span class="st">"Germany expectations (levels)"</span> <span class="op">=</span> <span class="st">"darkred"</span>,</span>
+<span>      <span class="st">"Germany expectations (differences)"</span> <span class="op">=</span> <span class="st">"darkred"</span>,</span>
 <span>      <span class="st">"Manufacturing expectations (levels)"</span> <span class="op">=</span> <span class="st">"darkblue"</span>,</span>
 <span>      <span class="st">"Germany climate (differences)"</span> <span class="op">=</span> <span class="st">"darkgrey"</span></span>
 <span>    <span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>color <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_legend.html" class="external-link">guide_legend</a></span><span class="op">(</span>nrow <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">theme_ifo</span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>axis.title.y <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="leading-indicator_files/figure-html/forecast-stability-1.png" class="r-plt" alt="" width="100%"></p>
+<p>Cumulative squared errors are dominated by the months with the
+largest errors. Splitting the forecasts into three periods shows how
+each model performs relative to the benchmark in calmer times:</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">period_scores</span> <span class="op">&lt;-</span> <span class="va">shown_predictions</span> <span class="op">|&gt;</span></span>
+<span>  <span class="va">_</span><span class="op">[</span>,</span>
+<span>    <span class="va">period</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fcase.html" class="external-link">fcase</a></span><span class="op">(</span></span>
+<span>      <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/IDateTime.html" class="external-link">year</a></span><span class="op">(</span><span class="va">yearmonth</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">2020L</span> , <span class="st">"before 2020"</span> ,</span>
+<span>      <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/IDateTime.html" class="external-link">year</a></span><span class="op">(</span><span class="va">yearmonth</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">2022L</span> , <span class="st">"2020-2021"</span>   ,</span>
+<span>      default <span class="op">=</span> <span class="st">"from 2022"</span></span>
+<span>    <span class="op">)</span></span>
+<span>  <span class="op">]</span> <span class="op">|&gt;</span></span>
+<span>  <span class="va">_</span><span class="op">[</span>,</span>
+<span>    <span class="fu">.</span><span class="op">(</span></span>
+<span>      months <span class="op">=</span> <span class="va">.N</span>,</span>
+<span>      improvement_over_ar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span></span>
+<span>        <span class="fl">100</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="op">(</span><span class="va">actual</span> <span class="op">-</span> <span class="va">predicted</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="op">(</span><span class="va">actual</span> <span class="op">-</span> <span class="va">benchmark</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>        <span class="fl">1L</span></span>
+<span>      <span class="op">)</span>,</span>
+<span>      p_value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">pnorm</a></span><span class="op">(</span><span class="op">-</span><span class="fu">clark_west</span><span class="op">(</span><span class="va">actual</span>, <span class="va">benchmark</span>, <span class="va">predicted</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2L</span><span class="op">)</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    by <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">label</span>, <span class="va">period</span><span class="op">)</span></span>
+<span>  <span class="op">]</span></span>
+<span><span class="va">period_improvement</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">which_label</span>, <span class="va">which_period</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">period_scores</span><span class="op">[</span><span class="va">label</span> <span class="op">==</span> <span class="va">which_label</span> <span class="op">&amp;</span> <span class="va">period</span> <span class="op">==</span> <span class="va">which_period</span>, <span class="va">improvement_over_ar</span><span class="op">]</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">period_scores</span><span class="op">[</span><span class="op">]</span></span>
+<span><span class="co">#&gt;                                  label      period months improvement_over_ar</span></span>
+<span><span class="co">#&gt;                                 &lt;char&gt;      &lt;char&gt;  &lt;int&gt;               &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:       Germany climate (differences) before 2020     45                12.3</span></span>
+<span><span class="co">#&gt; 2:       Germany climate (differences)   2020-2021     24                13.1</span></span>
+<span><span class="co">#&gt; 3:       Germany climate (differences)   from 2022     48               -32.9</span></span>
+<span><span class="co">#&gt; 4:  Germany expectations (differences) before 2020     45                12.7</span></span>
+<span><span class="co">#&gt; 5:  Germany expectations (differences)   2020-2021     24                15.4</span></span>
+<span><span class="co">#&gt; 6:  Germany expectations (differences)   from 2022     48               -53.0</span></span>
+<span><span class="co">#&gt; 7: Manufacturing expectations (levels) before 2020     45                 3.7</span></span>
+<span><span class="co">#&gt; 8: Manufacturing expectations (levels)   2020-2021     24                13.4</span></span>
+<span><span class="co">#&gt; 9: Manufacturing expectations (levels)   from 2022     48               -32.8</span></span>
+<span><span class="co">#&gt;    p_value</span></span>
+<span><span class="co">#&gt;      &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1: 0.00015</span></span>
+<span><span class="co">#&gt; 2: 0.02900</span></span>
+<span><span class="co">#&gt; 3: 0.35000</span></span>
+<span><span class="co">#&gt; 4: 0.00026</span></span>
+<span><span class="co">#&gt; 5: 0.04600</span></span>
+<span><span class="co">#&gt; 6: 0.60000</span></span>
+<span><span class="co">#&gt; 7: 0.02000</span></span>
+<span><span class="co">#&gt; 8: 0.03400</span></span>
+<span><span class="co">#&gt; 9: 0.39000</span></span></code></pre></div>
+<p>Before 2020, all three models beat the benchmark. The differenced
+climate balance lowers RMSE by 12.3% and differenced expectations by
+12.7%, compared with 3.7% for manufacturing expectations. The gains
+continue through the pandemic and then reverse: from 2022, all three
+models forecast worse than the benchmark, with RMSE higher by 32.9%,
+53%, and 32.8%, respectively. The chart shows that these losses fall
+between early 2022 and spring 2023. Since then the cumulative gains have
+been nearly flat, so the survey models have performed about as well as
+the benchmark.</p>
+</div>
+<div class="section level3">
+<h3 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
+</h3>
+<p>Measured against the three criteria, the evidence for the ifo
+indicators is mixed:</p>
+<ol style="list-style-type: decimal">
+<li>
+<strong>Co-movement: met.</strong> The ifo climate and production
+growth share the same broad swings. The lead is short, however, and only
+expectations peak ahead of production.</li>
+<li>
+<strong>Predictive content: partly met.</strong> The climate index
+adds information to an autoregressive model, clearly so before 2020.
+Over the full sample, the significance depends on the choice of standard
+errors, and the forecast gains are not stable over time.</li>
+<li>
+<strong>Forecast value: partly met.</strong> Manufacturing
+expectations and the differenced Germany-wide series improve on the
+benchmark over the full sample, but they lost ground in 2022 and early
+2023 and have added little since.</li>
+</ol>
 </div>
 <div class="section level3">
 <h3 id="caveats">Caveats<a class="anchor" aria-label="anchor" href="#caveats"></a>
 </h3>
 <p><strong>The pandemic has an outsized influence on the
 sample.</strong> Most of the cumulative forecast gain appears in 2020
-and 2021. After 2022, Germany-wide expectations give back most of that
-advantage, while manufacturing expectations and the differenced climate
-balance keep about half of theirs. The full-sample RMSE therefore does
-not show a stable forecasting advantage. A pre-2020 estimation or
-pandemic indicators would provide a stricter sensitivity check.</p>
+and 2021. By the end of the sample, differenced Germany-wide
+expectations have lost 76% of the gain accumulated through 2021, the
+differenced climate balance 50%, and manufacturing expectations 51%. The
+periods are also short, so their p-values are only indicative.</p>
+<p><strong>Year-on-year growth may understate the lead.</strong> Lehmann
+argues that growth rates still contain the trend of the original series
+and thereby mask the leading properties of the ifo indicators. A
+cyclical component of production would be an alternative target.</p>
 <p><strong>Industrial production and the Germany-wide ifo series use
 their latest vintages.</strong> Manufacturing expectations use
 first-release values. The ifo survey appears during its reference month,
